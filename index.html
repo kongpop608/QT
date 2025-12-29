@@ -3,37 +3,198 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quarterly Theory Assistant (XAUUSD)</title>
-    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+    <title>Quarterly Assistant (Widget Version)</title>
     <style>
         :root {
-            --bg-color: #0f1115; --panel-color: #1a1d24; --text-color: #e1e3e6;
-            --accent-green: #26a69a; --accent-red: #ef5350;
+            --bg-color: #0f1115;
+            --panel-color: #1a1d24;
+            --text-color: #e1e3e6;
+            --accent-green: #26a69a;
+            --accent-red: #ef5350;
             --q1-color: #363a45; --q2-color: #ef5350; --q3-color: #26a69a; --q4-color: #2962ff;
         }
-        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; display: grid; grid-template-rows: 60px 1fr; height: 100vh; }
-        header { background-color: var(--panel-color); padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2a2e39; }
-        .clock-display { font-family: monospace; font-size: 1.4rem; font-weight: bold; color: #fb8c00; }
-        .quarter-badge { padding: 5px 10px; border-radius: 4px; font-weight: bold; font-size: 0.8rem; }
-        .main-container { display: grid; grid-template-columns: 3fr 1.2fr; gap: 10px; padding: 10px; height: 100%; overflow: hidden; }
-        .chart-section { background-color: var(--panel-color); border-radius: 8px; display: flex; flex-direction: column; position: relative; }
-        #tv-chart { flex: 1; border-radius: 8px; }
-        .cycle-progress { height: 18px; width: 100%; background: #333; display: flex; margin-bottom: 5px; border-radius: 4px; overflow: hidden; }
-        .cycle-bar { height: 100%; flex: 1; display: flex; align-items: center; justify-content: center; font-size: 10px; color: white; opacity: 0.3; }
-        .sidebar { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
-        .card { background-color: var(--panel-color); padding: 12px; border-radius: 8px; border: 1px solid #2a2e39; }
-        .card h3 { margin: 0 0 10px 0; font-size: 0.9rem; color: #888; border-bottom: 1px solid #333; padding-bottom: 5px; }
-        .status-item { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem; }
-        .status-value { font-weight: bold; }
-        .log-box { font-family: monospace; font-size: 0.75rem; height: 150px; overflow-y: auto; background: #000; padding: 8px; border-radius: 4px; color: #aaa; }
-        .blink { animation: blinker 1s linear infinite; }
-        @keyframes blinker { 50% { opacity: 0; } }
+        body { margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-color); font-family: 'Segoe UI', sans-serif; display: grid; grid-template-rows: 60px 1fr; height: 100vh; overflow: hidden; }
+        
+        /* Header Section */
+        header { background-color: var(--panel-color); padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+        .clock-group { text-align: center; }
+        .clock-main { font-family: monospace; font-size: 1.5rem; font-weight: bold; color: #fb8c00; }
+        .clock-sub { font-size: 0.8rem; color: #888; }
+        .badge { padding: 6px 12px; border-radius: 4px; font-weight: bold; font-size: 0.9rem; letter-spacing: 0.5px; }
+        .bg-q1 { background-color: var(--q1-color); color: #aaa; }
+        .bg-q2 { background-color: var(--q2-color); color: white; box-shadow: 0 0 10px rgba(239, 83, 80, 0.4); }
+        .bg-q3 { background-color: var(--q3-color); color: white; }
+        .bg-q4 { background-color: var(--q4-color); color: white; }
+
+        /* Main Grid */
+        .container { display: grid; grid-template-columns: 3fr 1fr; height: 100%; }
+        
+        /* Chart Section */
+        .chart-area { position: relative; border-right: 1px solid #333; }
+        .cycle-bar-container { position: absolute; top: 0; left: 0; right: 0; height: 4px; display: flex; z-index: 10; }
+        .c-bar { flex: 1; height: 100%; opacity: 0.3; transition: all 0.3s; }
+        .c-bar.active { opacity: 1; box-shadow: 0 0 8px currentColor; }
+
+        /* Sidebar Section */
+        .sidebar { padding: 15px; overflow-y: auto; background-color: #13151a; display: flex; flex-direction: column; gap: 15px; }
+        .card { background-color: var(--panel-color); padding: 15px; border-radius: 8px; border: 1px solid #2a2e39; }
+        .card h3 { margin: 0 0 10px 0; font-size: 0.9rem; color: #888; text-transform: uppercase; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        .checklist-item { display: flex; align-items: center; margin-bottom: 8px; font-size: 0.9rem; cursor: pointer; }
+        .checklist-item input { margin-right: 10px; accent-color: #fb8c00; }
+        .status-text { font-size: 0.85rem; color: #aaa; line-height: 1.4; }
+        .guide-box { background: rgba(38, 166, 154, 0.1); border: 1px solid var(--accent-green); padding: 10px; border-radius: 4px; font-size: 0.8rem; color: #b2dfdb; margin-top: 5px; }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+            .sidebar { height: 200px; }
+        }
     </style>
 </head>
 <body>
 
 <header>
     <div>
+        <h2 style="margin:0; font-size:1.1rem;">Quarterly Assistant</h2>
+        <div style="font-size: 0.75rem; color:#666;">Widget Version (OANDA)</div>
+    </div>
+    <div class="clock-group">
+        <div id="ny-time" class="clock-sub">NY: --:--</div>
+        <div id="thai-time" class="clock-main">--:--:--</div>
+    </div>
+    <div id="cycle-badge" class="badge bg-q1">Waiting...</div>
+</header>
+
+<div class="container">
+    <div class="chart-area">
+        <div class="cycle-bar-container">
+            <div id="bar-q1" class="c-bar" style="background: var(--q1-color);"></div>
+            <div id="bar-q2" class="c-bar" style="background: var(--q2-color);"></div>
+            <div id="bar-q3" class="c-bar" style="background: var(--q3-color);"></div>
+            <div id="bar-q4" class="c-bar" style="background: var(--q4-color);"></div>
+        </div>
+
+        <div class="tradingview-widget-container" style="height:100%;width:100%">
+            <div id="tradingview_chart" style="height:100%;width:100%"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+            <script type="text/javascript">
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": "OANDA:XAUUSD",
+                "interval": "5",
+                "timezone": "Asia/Bangkok",
+                "theme": "dark",
+                "style": "1",
+                "locale": "th",
+                "toolbar_bg": "#f1f3f6",
+                "enable_publishing": false,
+                "hide_side_toolbar": false,
+                "allow_symbol_change": true,
+                "watchlist": ["OANDA:XAGUSD", "TVC:DXY"],
+                "details": true,
+                "container_id": "tradingview_chart"
+            });
+            </script>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="card">
+            <h3>🎯 1. True Open Status</h3>
+            <div class="status-text">
+                ระบบคำนวณเวลาอัตโนมัติ<br>
+                สังเกตเส้น <b>Q2 Start</b> บนกราฟ
+            </div>
+            <div id="true-open-display" style="font-weight:bold; color:#fb8c00; margin-top:5px; font-size:1.1rem;">-</div>
+        </div>
+
+        <div class="card">
+            <h3>👀 2. Manual Checklist</h3>
+            <div class="checklist-item"><input type="checkbox"> 1. Time: อยู่ใน Q2 หรือ Q3</div>
+            <div class="checklist-item"><input type="checkbox"> 2. Bias: ตรงกับ Daily Bias</div>
+            <div class="checklist-item"><input type="checkbox"> 3. SMT: ทอง vs เงิน ขัดแย้งกัน</div>
+            <div class="checklist-item"><input type="checkbox"> 4. tCISD: แท่งเทียนปิดยืนยัน</div>
+        </div>
+
+        <div class="card">
+            <h3>💡 Reminder</h3>
+            <div class="guide-box">
+                <b>กฎเหล็ก:</b><br>
+                ห้ามเทรดถ้ากราฟยังไม่เกิด <b>tCISD</b> (ปิดชนะแท่งต้นเหตุ)
+            </div>
+            <div style="margin-top:10px; font-size:0.8rem; color:#888;">
+                *เนื่องจากเป็น Widget กราฟจะแสดงผล 100% แต่ต้องเช็ค SMT ด้วยสายตาเอง
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- TIME ENGINE: ระบบคำนวณเวลา Quarterly Theory ---
+    function updateSystem() {
+        const now = new Date();
+        
+        // 1. นาฬิกาไทย
+        document.getElementById('thai-time').innerText = now.toLocaleTimeString('th-TH');
+
+        // 2. นาฬิกา New York (Auto DST Calculation)
+        const month = now.getMonth() + 1;
+        // DST Check อย่างง่าย (มีนาคม - พฤศจิกายน)
+        const isDST = (month > 3 && month < 11); 
+        const offset = isDST ? 11 : 12; // Time difference check
+        const nyTime = new Date(now.getTime() - (offset * 60 * 60 * 1000));
+        document.getElementById('ny-time').innerText = `NY Time: ${nyTime.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'})}`;
+
+        // 3. Cycle Calculation (90-Minute Logic)
+        // เริ่มนับจาก 00:00, 01:30, 03:00... ลงล็อก 90 นาทีพอดี
+        const totalMinutes = (now.getHours() * 60) + now.getMinutes();
+        const cycleMinutes = totalMinutes % 90; // นาทีที่เท่าไหร่ในรอบ 90 นาที
+        
+        let q = 1;
+        let qText = "Q1 Accumulation";
+        let qClass = "bg-q1";
+        let trueOpenStatus = "WAITING FOR Q2";
+
+        if (cycleMinutes < 22.5) {
+            q = 1; qText = "Q1 Accumulation"; qClass = "bg-q1";
+            trueOpenStatus = "⏳ รอสร้างกรอบราคา...";
+        } else if (cycleMinutes < 45) {
+            q = 2; qText = "Q2 Manipulation"; qClass = "bg-q2";
+            trueOpenStatus = "⚡ LOOK FOR SMT & TRAP";
+        } else if (cycleMinutes < 67.5) {
+            q = 3; qText = "Q3 Distribution"; qClass = "bg-q3";
+            trueOpenStatus = "🚀 PROFIT RELEASE";
+        } else {
+            q = 4; qText = "Q4 Continuation"; qClass = "bg-q4";
+            trueOpenStatus = "🔄 Reversal / Continue";
+        }
+
+        // 4. Update UI
+        const badge = document.getElementById('cycle-badge');
+        badge.innerText = qText;
+        badge.className = `badge ${qClass}`;
+
+        const statusDisplay = document.getElementById('true-open-display');
+        statusDisplay.innerText = trueOpenStatus;
+        if(q===2) statusDisplay.style.color = "#ef5350";
+        else if(q===3) statusDisplay.style.color = "#26a69a";
+        else statusDisplay.style.color = "#fb8c00";
+
+        // Update Progress Bar
+        for(let i=1; i<=4; i++) {
+            const bar = document.getElementById(`bar-q${i}`);
+            if(i === q) bar.classList.add('active');
+            else bar.classList.remove('active');
+        }
+    }
+
+    // Run System
+    setInterval(updateSystem, 1000);
+    updateSystem();
+</script>
+
+</body>
+</html>
         <h2 style="margin:0; font-size:1.1rem;">Quarterly Assistant (Real-time)</h2>
         <div id="date-display" style="font-size: 0.75rem; color:#666;">กำลังดึงข้อมูลเวลา...</div>
     </div>
